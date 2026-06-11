@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "PowerShell(Get-ChildItem -Recurse -File | Select-Object -ExpandProperty FullName | ForEach-Object { $_.Replace\\(\"D:\\\\solo coder  2\\\\06-10-1 - 副本\\\\\", \"\"\\) } | Sort-Object)"
+    ]
+  }
+}

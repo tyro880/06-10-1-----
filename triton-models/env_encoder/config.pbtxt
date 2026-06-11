@@ -1,0 +1,23 @@
+name: "env_encoder"
+platform: "onnxruntime_onnx"
+max_batch_size: 16
+input [
+  {
+    name: "env_sequence"
+    data_type: TYPE_FP32
+    dims: [ 48, 6 ]
+  }
+]
+output [
+  {
+    name: "env_features"
+    data_type: TYPE_FP32
+    dims: [ 128 ]
+  }
+]
+instance_group [
+  {
+    count: 1
+    kind: KIND_CPU
+  }
+]

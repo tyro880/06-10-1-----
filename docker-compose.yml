@@ -1,0 +1,72 @@
+version: "3.8"
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: crop_diagnosis
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  triton:
+    image: nvcr.io/nvidia/tritonserver:24.01-py3
+    command: tritonserver --model-repository=${TRITON_MODEL_REPOSITORY:-/models}
+    ports:
+      - "8001:8001"
+      - "8002:8002"
+    volumes:
+      - ${TRITON_MODEL_REPOSITORY_HOST:-./triton-models}:/models
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    profiles:
+      - gpu
+
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/crop_diagnosis
+      SYNC_DATABASE_URL: postgresql://postgres:postgres@db:5432/crop_diagnosis
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-key-not-for-production}
+      REDIS_URL: redis://redis:6379/0
+      UPLOAD_DIR: /app/uploads
+      TRITON_URL: ${TRITON_URL:-triton:8001}
+      TRITON_MODEL_REPOSITORY: ${TRITON_MODEL_REPOSITORY:-/models}
+      USE_MOCK_MODEL: ${USE_MOCK_MODEL:-true}
+    volumes:
+      - ./backend:/app
+      - upload_data:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  upload_data:

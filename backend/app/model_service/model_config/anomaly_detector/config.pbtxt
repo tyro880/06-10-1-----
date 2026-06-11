@@ -1,0 +1,28 @@
+name: "anomaly_detector"
+platform: "onnxruntime_onnx"
+max_batch_size: 16
+input [
+  {
+    name: "sensor_data"
+    data_type: TYPE_FP32
+    dims: [ 48, 6 ]
+  }
+]
+output [
+  {
+    name: "anomaly_scores"
+    data_type: TYPE_FP32
+    dims: [ 6 ]
+  },
+  {
+    name: "is_anomaly"
+    data_type: TYPE_BOOL
+    dims: [ 6 ]
+  }
+]
+instance_group [
+  {
+    count: 1
+    kind: KIND_CPU
+  }
+]
